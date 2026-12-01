@@ -134,6 +134,13 @@ class ExportarDocumentoTests(APITestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(self.client.get(f"/api/demandas/{self.demanda.pk}/documento/?formato=odt").status_code, 400)
 
+    def test_plantilla_ignora_el_borrador_guardado(self):
+        r = self.client.get(f"/api/demandas/{self.demanda.pk}/documento/?formato=docx&plantilla=1")
+        from docx import Document
+        texto = "\n".join(p.text for p in Document(BytesIO(r.content)).paragraphs)
+        self.assertIn("Ana Pérez", texto)
+        self.assertNotIn("Texto con <b>", texto)
+
     def test_exporta_contestacion(self):
         c = ContestacionDemanda.objects.create(demandante="Ana", demandado="Luis", abogado_responsable=self.abogado)
         r = self.client.get(f"/api/contestaciones/{c.pk}/documento/?formato=pdf")

@@ -126,7 +126,10 @@ class AlcanceAbogadoMixin:
         obj = self.get_object()
         formato = request.query_params.get("formato", "pdf")
         titulo = "Demanda" if hasattr(obj, "pretensiones") else "Contestación de la demanda"
-        texto = self._texto_borrador(obj)
+        if request.query_params.get("plantilla"):  # armado con los datos actuales, ignorando el borrador guardado
+            texto = borrador_demanda(obj) if hasattr(obj, "pretensiones") else borrador_contestacion(obj)
+        else:
+            texto = self._texto_borrador(obj)
         if formato == "docx":
             datos, tipo = exportar.a_docx("", texto), "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         elif formato == "pdf":

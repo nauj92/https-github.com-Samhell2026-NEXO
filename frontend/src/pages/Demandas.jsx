@@ -8,6 +8,7 @@ import NuevoCliente from "../components/NuevoCliente";
 import { aplicarClienteAParte, ordenarPorNombre } from "../utils/clientes";
 import { mensajeError } from "../utils/errores";
 import { fecha, limpiar, pesos } from "../utils/formato";
+import { descargarEscrito } from "../utils/descargas";
 import AsistenteIA from "../components/AsistenteIA";
 import Borrador from "../components/Borrador";
 import { Encabezado, Modal, Campo, Dato, Chip, Etiqueta, inputStyle, thStyle, tdStyle, botonSecundario, enlace, mensajeErrorEstilo } from "../components/ui";
@@ -185,7 +186,7 @@ export default function Demandas() {
     setForm({ ...form, hechos: resto.length ? resto : [""] });
   };
 
-  const guardar = async (e) => {
+  const guardar = async (e, formato) => {
     e.preventDefault();
     setFormError("");
     setGuardando(true);
@@ -205,6 +206,13 @@ export default function Demandas() {
       setForm(null);
       setEditandoId(null);
       cargar();
+      if (formato) {
+        try {
+          await descargarEscrito(`/demandas/${r.data.id}`, formato, `demanda-${r.data.id}`, { plantilla: true });
+        } catch (err) {
+          alert(mensajeError(err, "Se guardó, pero no se pudo generar el documento."));
+        }
+      }
       // Si la demanda ya salió de "en elaboración", se avisa qué numerales del art. 82 faltan
       const req = r.data.requisitos;
       if (r.data.estado !== "elaboracion" && req && req.cumplidos < req.total) {
@@ -512,6 +520,8 @@ export default function Demandas() {
               <button type="submit" disabled={guardando} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: "none", background: "#0a1a2b", color: "white", cursor: "pointer" }}>
                 {guardando ? "Guardando..." : "Guardar"}
               </button>
+              <button type="button" disabled={guardando} onClick={(e) => guardar(e, "pdf")} style={{ ...botonSecundario, flex: 1 }}>Guardar y descargar PDF</button>
+              <button type="button" disabled={guardando} onClick={(e) => guardar(e, "docx")} style={{ ...botonSecundario, flex: 1 }}>Guardar y descargar Word</button>
             </div>
           </Modal>
         )}
