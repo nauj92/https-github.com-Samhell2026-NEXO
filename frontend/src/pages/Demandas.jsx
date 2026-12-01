@@ -4,6 +4,7 @@ import api from "../api";
 import Layout from "../components/Layout";
 import SelectorDespacho from "../components/SelectorDespacho";
 import SelectorClaseProceso from "../components/SelectorClaseProceso";
+import { ciudadRama } from "../data/catalogos";
 import NuevoCliente from "../components/NuevoCliente";
 import { aplicarClienteAParte, ordenarPorNombre } from "../utils/clientes";
 import { mensajeError } from "../utils/errores";
@@ -112,6 +113,7 @@ export default function Demandas() {
   const [formError, setFormError] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [detalle, setDetalle] = useState(null);
+  const [municipioDespacho, setMunicipioDespacho] = useState("");
   const [nuevoCliente, setNuevoCliente] = useState(false);
 
   const cargar = () => {
@@ -349,7 +351,7 @@ export default function Demandas() {
 
             <Seccion titulo="Datos generales">
               <Campo label="Clase de proceso">
-                <SelectorClaseProceso value={form.clase_proceso} onChange={(v) => setForm({ ...form, clase_proceso: v })} required rama />
+                <SelectorClaseProceso value={form.clase_proceso} onChange={(v) => setForm({ ...form, clase_proceso: v })} required rama ciudad={ciudadRama(municipioDespacho)} />
               </Campo>
               <div style={dosCol}>
                 <Campo label="Estado">
@@ -365,7 +367,7 @@ export default function Demandas() {
                   </select>
                 </Campo>
                 <div style={{ gridColumn: "1 / -1" }}>
-                  <SelectorDespacho juzgados={juzgados} value={form.juzgado} onChange={(v) => setForm({ ...form, juzgado: v })} />
+                  <SelectorDespacho onMunicipio={setMunicipioDespacho} juzgados={juzgados} value={form.juzgado} onChange={(v) => setForm({ ...form, juzgado: v })} />
                 </div>
                 <Campo label="Expediente (cuando ya exista)">
                   <select value={form.expediente} onChange={set("expediente")} style={inputStyle}>

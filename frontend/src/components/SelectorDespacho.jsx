@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import SelectorBuscable from "./SelectorBuscable";
 import { Campo } from "./ui";
 import { DEPARTAMENTOS, ENTIDADES, ESPECIALIDADES } from "../data/catalogos";
@@ -13,12 +13,15 @@ const dosCol = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 14px" 
  * Filtros en cascada como en la Rama Judicial: Departamento > Municipio > Entidad > Especialidad > Despacho.
  * El Despacho se muestra como «código - NOMBRE». value = id del juzgado (o "").
  */
-export default function SelectorDespacho({ juzgados, value, onChange, required = false, vacio = "Sin asignar", etiqueta = "Despacho" }) {
+export default function SelectorDespacho({ juzgados, value, onChange, required = false, vacio = "Sin asignar", etiqueta = "Despacho", onMunicipio }) {
   const actual = juzgados.find((j) => String(j.id) === String(value));
   const [f, setF] = useState({
     departamento: actual?.departamento || "", municipio: actual?.municipio || "",
     entidad: actual?.entidad || "", especialidad: actual?.especialidad || "",
   });
+
+  // Avisa el municipio elegido (p. ej. para filtrar la Especialidad de la Rama Judicial)
+  useEffect(() => { if (onMunicipio) onMunicipio(f.municipio); }, [f.municipio]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const coincide = (j, filtros) =>
     (!filtros.departamento || j.departamento === filtros.departamento) &&

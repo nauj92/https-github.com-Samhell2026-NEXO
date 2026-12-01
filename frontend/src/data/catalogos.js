@@ -823,6 +823,18 @@ export const CIUDADES_RAMA = Object.keys(CORPORACIONES_POR_CIUDAD);
 
 const sinTildes = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
 
+// Ciudad de la Rama Judicial que corresponde a un municipio del formulario.
+// Sin municipio: la predeterminada (Bogotá). Si la Rama no tiene lista para ese municipio: null.
+export const ciudadRama = (municipio) => {
+  const m = sinTildes((municipio || "").trim());
+  if (!m) return CIUDAD_PREDETERMINADA;
+  const hallada = CIUDADES_RAMA.find((c) => {
+    const k = sinTildes(c);
+    return k === m || k.startsWith(m + ",") || m.startsWith(k + ",");
+  });
+  return hallada || null;
+};
+
 // Grupos de clases de proceso que corresponden a una «Entidad/Especialidad» de la Rama Judicial.
 export const gruposDeCorporacion = (nombre) => {
   const e = sinTildes(nombre || "");

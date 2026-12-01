@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLASES_PROCESO, DEPARTAMENTOS, ENTIDADES, ESPECIALIDADES, CORPORACIONES_POR_CIUDAD, CIUDADES_RAMA, gruposDeCorporacion, gruposDeClases, todasLasClases } from "./catalogos";
+import { CLASES_PROCESO, DEPARTAMENTOS, ENTIDADES, ESPECIALIDADES, CORPORACIONES_POR_CIUDAD, CIUDADES_RAMA, ciudadRama, gruposDeCorporacion, gruposDeClases, todasLasClases } from "./catalogos";
 
 describe("catálogos de la Rama Judicial", () => {
   it("tienen las listas completas del portal", () => {
@@ -74,5 +74,15 @@ describe("Entidad/Especialidad de la Rama Judicial", () => {
     expect(gruposDeCorporacion("JUZGADO PROMISCUO MUNICIPAL DE SAN GIL")).toEqual(["CIVIL", "FAMILIA"]);
     expect(gruposDeCorporacion("JUZGADO 1 CIRCUITO ESPECIALIZADO EN RESTITUCIÓN DE TIERRAS DE CUCUTA (TUTELAS)")).toEqual(["CIVIL RESTITUCIÓN DE TIERRAS"]);
     expect(gruposDeCorporacion("TRIBUNAL SUPERIOR DE QUIBDO - SALA UNICA")).toEqual(["CIVIL", "FAMILIA", "LABORAL", "PENAL"]);
+  });
+});
+
+describe("ciudadRama", () => {
+  it("relaciona el municipio del formulario con la ciudad de la Rama Judicial", () => {
+    expect(ciudadRama("")).toBe("BOGOTA, D.C.");
+    expect(ciudadRama("BOGOTÁ")).toBe("BOGOTA, D.C.");
+    expect(ciudadRama("ENVIGADO")).toBe("ENVIGADO");
+    expect(ciudadRama("Medellín")).toBe("MEDELLIN");
+    expect(ciudadRama("Pueblito Imaginario")).toBeNull();
   });
 });

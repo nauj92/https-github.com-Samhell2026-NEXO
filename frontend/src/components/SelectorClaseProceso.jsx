@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import SelectorBuscable from "./SelectorBuscable";
 import { inputStyle } from "./ui";
 import { CIUDAD_PREDETERMINADA, CORPORACIONES_POR_CIUDAD, ESPECIALIDADES, gruposDeClases, gruposDeCorporacion, todasLasClases } from "../data/catalogos";
@@ -13,7 +13,10 @@ export default function SelectorClaseProceso({ value, onChange, required = false
   const [especialidad, setEspecialidad] = useState("");
   const [otra, setOtra] = useState(Boolean(value) && !enCatalogo);
 
-  const entidades = rama ? (CORPORACIONES_POR_CIUDAD[ciudad] || CORPORACIONES_POR_CIUDAD[CIUDAD_PREDETERMINADA]) : ESPECIALIDADES;
+  // Al cambiar de municipio, la lista cambia y se limpia el filtro anterior
+  useEffect(() => { setEspecialidad(""); }, [ciudad]);
+
+  const entidades = rama ? (ciudad ? CORPORACIONES_POR_CIUDAD[ciudad] : ESPECIALIDADES) : ESPECIALIDADES;
   const grupos = rama ? gruposDeCorporacion(especialidad) : gruposDeClases(especialidad);
   const lista = todas.filter((c) => grupos.includes(c.grupo));
 
@@ -22,6 +25,7 @@ export default function SelectorClaseProceso({ value, onChange, required = false
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 14px", marginBottom: "10px" }}>
         <div>
           <label style={{ fontSize: "12px", color: "#6b7f96", display: "block", marginBottom: "4px" }}>Especialidad</label>
+          {rama && !ciudad && <p style={{ fontSize: "11px", color: "#8a5a00", margin: "0 0 4px" }}>La Rama Judicial no tiene lista propia para este municipio: se muestra el listado general.</p>}
           <SelectorBuscable opciones={entidades.map((e) => ({ value: e, label: e }))} value={especialidad} onChange={setEspecialidad} vacio={rama ? "Seleccione la Corporación/Especialidad" : undefined} />
         </div>
         <div>

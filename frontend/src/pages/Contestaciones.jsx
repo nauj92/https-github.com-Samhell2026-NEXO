@@ -4,6 +4,7 @@ import api from "../api";
 import Layout from "../components/Layout";
 import SelectorDespacho from "../components/SelectorDespacho";
 import SelectorClaseProceso from "../components/SelectorClaseProceso";
+import { ciudadRama } from "../data/catalogos";
 import NuevoCliente from "../components/NuevoCliente";
 import { aplicarClienteAParte, ordenarPorNombre } from "../utils/clientes";
 import { Seccion, Casilla, ChipRequisitos, dosCol, TIPOS_PERSONA, TIPOS_DOC } from "../components/formulario";
@@ -78,6 +79,7 @@ export default function Contestaciones() {
   const [formError, setFormError] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [detalle, setDetalle] = useState(null);
+  const [municipioDespacho, setMunicipioDespacho] = useState("");
   const [nuevoCliente, setNuevoCliente] = useState(false);
   const [demandas, setDemandas] = useState([]);
 
@@ -365,7 +367,7 @@ export default function Contestaciones() {
                 </select>
               </Campo>
               <Campo label="Clase de proceso">
-                <SelectorClaseProceso value={form.clase_proceso} onChange={(v) => setForm({ ...form, clase_proceso: v })} required rama />
+                <SelectorClaseProceso value={form.clase_proceso} onChange={(v) => setForm({ ...form, clase_proceso: v })} required rama ciudad={ciudadRama(municipioDespacho)} />
               </Campo>
               <div style={dosCol}>
                 <Campo label="Fecha de notificación del demandado" ayuda="Con ella se calcula el vencimiento.">
@@ -394,7 +396,7 @@ export default function Contestaciones() {
                   </select>
                 </Campo>
                 <div style={{ gridColumn: "1 / -1" }}>
-                  <SelectorDespacho juzgados={juzgados} value={form.juzgado} onChange={(v) => setForm({ ...form, juzgado: v })} />
+                  <SelectorDespacho onMunicipio={setMunicipioDespacho} juzgados={juzgados} value={form.juzgado} onChange={(v) => setForm({ ...form, juzgado: v })} />
                 </div>
               </div>
               {perfil && (perfil.rol !== "abogado" || perfil.es_socio) && (
