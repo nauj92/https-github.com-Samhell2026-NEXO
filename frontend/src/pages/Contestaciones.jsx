@@ -7,6 +7,7 @@ import SelectorClaseProceso from "../components/SelectorClaseProceso";
 import NuevoCliente from "../components/NuevoCliente";
 import { aplicarClienteAParte, ordenarPorNombre } from "../utils/clientes";
 import { Seccion, Casilla, ChipRequisitos, dosCol, TIPOS_PERSONA, TIPOS_DOC } from "../components/formulario";
+import AsistenteIA from "../components/AsistenteIA";
 import Borrador from "../components/Borrador";
 import { mensajeError } from "../utils/errores";
 import { fecha } from "../utils/formato";
@@ -577,7 +578,8 @@ export default function Contestaciones() {
                 </div>
               </div>
             )}
-            <Borrador key={detalle.id} ruta={`/contestaciones/${detalle.id}`} inicial={detalle.borrador} nombreArchivo={`contestacion-${detalle.id}`} onGuardado={cargar} />
+            <AsistenteIA key={`ia-${detalle.id}`} ruta={`/contestaciones/${detalle.id}`} puedeEditar={permiso.editar} onAplicado={(texto) => { setDetalle({ ...detalle, borrador: texto }); cargar(); }} />
+            <Borrador key={`${detalle.id}-${(detalle.borrador || "").length}`} ruta={`/contestaciones/${detalle.id}`} inicial={detalle.borrador} nombreArchivo={`contestacion-${detalle.id}`} onGuardado={cargar} />
           </Modal>
         )}
       </div>

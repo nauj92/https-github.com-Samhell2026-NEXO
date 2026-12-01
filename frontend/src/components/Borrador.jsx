@@ -52,6 +52,27 @@ export default function Borrador({ ruta, inicial, nombreArchivo, onGuardado }) {
     URL.revokeObjectURL(url);
   };
 
+  const exportar = async (formato) => {
+    setError("");
+    setMensaje("");
+    try {
+      if (texto.trim() && texto !== guardado) {
+        await api.patch(`${ruta}/`, { borrador: texto });
+        setGuardado(texto);
+        if (onGuardado) onGuardado();
+      }
+      const r = await api.get(`${ruta}/documento/`, { params: { formato }, responseType: "blob" });
+      const url = URL.createObjectURL(r.data);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${nombreArchivo || "escrito"}.${formato}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(mensajeError(err, "No se pudo generar el documento."));
+    }
+  };
+
   return (
     <div style={{ marginTop: "18px", borderTop: "1px solid #eef2f6", paddingTop: "14px" }}>
       <div style={{ fontSize: "11px", color: "#6b7f96", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: "6px" }}>Borrador del escrito</div>
@@ -67,6 +88,8 @@ export default function Borrador({ ruta, inicial, nombreArchivo, onGuardado }) {
           {ocupado ? "Guardando..." : "Guardar borrador"}
         </button>
         <button type="button" onClick={descargar} disabled={!texto.trim()} style={botonSecundario}>Descargar .txt</button>
+        <button type="button" onClick={() => exportar("pdf")} style={botonSecundario}>Descargar PDF</button>
+        <button type="button" onClick={() => exportar("docx")} style={botonSecundario}>Descargar Word</button>
       </div>
     </div>
   );

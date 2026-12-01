@@ -8,6 +8,7 @@ import NuevoCliente from "../components/NuevoCliente";
 import { aplicarClienteAParte, ordenarPorNombre } from "../utils/clientes";
 import { mensajeError } from "../utils/errores";
 import { fecha, limpiar, pesos } from "../utils/formato";
+import AsistenteIA from "../components/AsistenteIA";
 import Borrador from "../components/Borrador";
 import { Encabezado, Modal, Campo, Dato, Chip, Etiqueta, inputStyle, thStyle, tdStyle, botonSecundario, enlace, mensajeErrorEstilo } from "../components/ui";
 import { usePermisos } from "../utils/permisos";
@@ -555,7 +556,8 @@ export default function Demandas() {
                 <div style={{ fontSize: "12px", color: "#6b7f96", marginTop: "6px" }}>El numeral 11 es informativo: depende de la clase de proceso.</div>
               </div>
             )}
-            <Borrador key={detalle.id} ruta={`/demandas/${detalle.id}`} inicial={detalle.borrador} nombreArchivo={`demanda-${detalle.id}`} onGuardado={cargar} />
+            <AsistenteIA key={`ia-${detalle.id}`} ruta={`/demandas/${detalle.id}`} puedeEditar={permiso.editar} onAplicado={(texto) => { setDetalle({ ...detalle, borrador: texto }); cargar(); }} />
+            <Borrador key={`${detalle.id}-${(detalle.borrador || "").length}`} ruta={`/demandas/${detalle.id}`} inicial={detalle.borrador} nombreArchivo={`demanda-${detalle.id}`} onGuardado={cargar} />
             {detalle.observaciones && <div style={{ marginTop: "14px" }}><Dato label="Observaciones" value={<span style={{ whiteSpace: "pre-line" }}>{detalle.observaciones}</span>} /></div>}
           </Modal>
         )}

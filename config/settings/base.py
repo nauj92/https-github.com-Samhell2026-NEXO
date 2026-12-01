@@ -155,6 +155,11 @@ USE_TZ = True
 STATIC_URL = 'static/'
 
 
+# Asistente de IA (demandas y contestaciones). Sin ANTHROPIC_API_KEY el asistente queda "no configurado".
+ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")
+ANTHROPIC_MODEL = env("ANTHROPIC_MODEL", default="claude-sonnet-5-5")
+IA_CUOTA_DIARIA = env.int("IA_CUOTA_DIARIA", default=20)  # consultas nuevas por usuario y día
+
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 

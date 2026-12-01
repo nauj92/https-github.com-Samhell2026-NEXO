@@ -29,7 +29,30 @@ class AprobacionMixin(models.Model):
         abstract = True
 
 
-class Demanda(AprobacionMixin):
+
+class AnalisisIAMixin(models.Model):
+    """Último análisis del asistente de IA (se guarda para no consumir cuota al volver a abrirlo)."""
+
+    analisis_ia = models.JSONField(null=True, blank=True)
+    analisis_ia_en = models.DateTimeField(null=True, blank=True)
+    analisis_ia_huella = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        abstract = True
+
+
+class UsoIA(models.Model):
+    """Consultas a la IA por usuario y día (para aplicar la cuota diaria)."""
+
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="usos_ia")
+    fecha = models.DateField()
+    cantidad = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        unique_together = [("usuario", "fecha")]
+
+
+class Demanda(AprobacionMixin, AnalisisIAMixin):
     """Seguimiento de una demanda desde su elaboración hasta su admisión (o rechazo)."""
 
     class Estado(models.TextChoices):
@@ -136,7 +159,7 @@ class Demanda(AprobacionMixin):
         return f"{self.clase_proceso}: {self.demandante} vs {self.demandado}"
 
 
-class ContestacionDemanda(AprobacionMixin):
+class ContestacionDemanda(AprobacionMixin, AnalisisIAMixin):
     """B1: contestación de una demanda en la que el cliente del despacho es el demandado."""
 
     class Estado(models.TextChoices):

@@ -1,7 +1,9 @@
 from django.db import transaction
-from django.db.models import Q
+from django.conf import settings
+from django.db.models import F, Q
+from django.http import HttpResponse
 from django.utils import timezone
-from rest_framework import viewsets
+from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
@@ -9,7 +11,8 @@ from rest_framework.response import Response
 from core.permisos import MENSAJE_SIN_PERMISO, es_directivo, expedientes_visibles, puede
 from notificaciones import servicios as avisos
 
-from .models import Citacion, ContestacionDemanda, Demanda
+from . import asistente_ia, exportar
+from .models import Citacion, ContestacionDemanda, Demanda, UsoIA
 from .plantillas import borrador_contestacion, borrador_demanda
 from .serializers import CitacionSerializer, ContestacionSerializer, DemandaSerializer
 
@@ -20,7 +23,10 @@ class AlcanceAbogadoMixin:
     relaciones = ()
     modulo = "documentos"  # demandas, contestaciones y citaciones son escritos del despacho
     # Enviar a aprobación lo puede quien edita escritos; aprobar y devolver, solo quien tiene «A» (el abogado)
-    permisos_accion = {"generar_borrador": "V", "enviar": "E", "aprobar": "A", "devolver": "A"}
+    permisos_accion = {
+        "generar_borrador": "V", "enviar": "E", "aprobar": "A", "devolver": "A",
+        "asistente_ia": {"GET": "V", "POST": "E"}, "documento": "V",
+    }
     # Estados del escrito que solo se alcanzan con el escrito aprobado por el abogado (ver `_exigir_aprobado`)
     estados_con_aprobacion = ()
     etiqueta = "escrito"
@@ -67,6 +73,70 @@ class AlcanceAbogadoMixin:
 
     def _responder(self, instancia):
         return Response(self.get_serializer(self.get_queryset().get(pk=instancia.pk)).data)
+
+    # --- Asistente de IA y exportación a Word / PDF (solo los escritos que lo declaran) ---
+    def _texto_borrador(self, obj):
+        if obj.borrador.strip():
+            return obj.borrador
+        return borrador_demanda(obj) if hasattr(obj, "pretensiones") else borrador_contestacion(obj)
+
+    def _cuota(self):
+        hoy = timezone.localdate()
+        uso, _ = UsoIA.objects.get_or_create(usuario=self.request.user, fecha=hoy)
+        return uso
+
+    def _datos_ia(self, obj, desde_cache, uso=None):
+        uso = uso or self._cuota()
+        return {
+            "analisis": obj.analisis_ia, "generado_en": obj.analisis_ia_en, "desde_cache": desde_cache,
+            "actualizado": bool(obj.analisis_ia) and obj.analisis_ia_huella == asistente_ia.huella(obj),
+            "configurada": bool(settings.ANTHROPIC_API_KEY),
+            "cuota_restante": max(settings.IA_CUOTA_DIARIA - uso.cantidad, 0),
+        }
+
+    @action(detail=True, methods=["get", "post"], url_path="asistente-ia")
+    def asistente_ia(self, request, pk=None):
+        """GET: análisis guardado (no gasta cuota). POST: lo genera; si nada cambió devuelve el guardado,
+        salvo con {"regenerar": true}."""
+        obj = self.get_object()
+        if request.method == "GET":
+            return Response(self._datos_ia(obj, True))
+        regenerar = bool(request.data.get("regenerar"))
+        if obj.analisis_ia and not regenerar and obj.analisis_ia_huella == asistente_ia.huella(obj):
+            return Response(self._datos_ia(obj, True))
+        uso = self._cuota()
+        if uso.cantidad >= settings.IA_CUOTA_DIARIA:
+            return Response({"detail": "Se alcanzó el límite diario de consultas a la IA. Intente mañana."},
+                            status=status.HTTP_429_TOO_MANY_REQUESTS)
+        try:
+            analisis = asistente_ia.analizar(obj)
+        except asistente_ia.IANoDisponible as e:
+            return Response({"detail": str(e)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        UsoIA.objects.filter(pk=uso.pk).update(cantidad=F("cantidad") + 1)
+        uso.refresh_from_db()
+        type(obj).objects.filter(pk=obj.pk).update(
+            analisis_ia=analisis, analisis_ia_en=timezone.now(), analisis_ia_huella=asistente_ia.huella(obj)
+        )
+        obj.refresh_from_db()
+        return Response(self._datos_ia(obj, False, uso))
+
+    @action(detail=True, methods=["get"])
+    def documento(self, request, pk=None):
+        """Descarga el escrito (borrador guardado, o la plantilla si no hay) en ?formato=pdf|docx."""
+        obj = self.get_object()
+        formato = request.query_params.get("formato", "pdf")
+        titulo = "Demanda" if hasattr(obj, "pretensiones") else "Contestación de la demanda"
+        texto = self._texto_borrador(obj)
+        if formato == "docx":
+            datos, tipo = exportar.a_docx("", texto), "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        elif formato == "pdf":
+            datos, tipo = exportar.a_pdf("", texto), "application/pdf"
+        else:
+            raise ValidationError({"formato": "Use pdf o docx."})
+        nombre = f"{titulo.split()[0].lower()}-{obj.pk}.{formato}"
+        resp = HttpResponse(datos, content_type=tipo)
+        resp["Content-Disposition"] = f'attachment; filename="{nombre}"'
+        return resp
 
     @action(detail=True, methods=["post"])
     @transaction.atomic

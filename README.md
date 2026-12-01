@@ -504,8 +504,12 @@ Aplicación: `http://localhost:5173/`
 | `/api/vigilancia/{id}/enlace/{enlace_id}/` | DELETE | Quita un enlace anclado |
 | `/api/demandas/` | GET, POST, PATCH, DELETE | A1 · Elaboración de demanda |
 | `/api/demandas/{id}/generar-borrador/` | GET | Borrador de la demanda desde plantilla (no lo guarda) |
+| `/api/demandas/{id}/asistente-ia/` | GET / POST | Asistente de IA: GET devuelve el análisis guardado; POST lo genera (`{"regenerar": true}` fuerza uno nuevo; si nada cambió reutiliza el guardado sin gastar cuota) |
+| `/api/demandas/{id}/documento/?formato=pdf\|docx` | GET | Descarga el escrito (borrador guardado o plantilla) en PDF o Word |
 | `/api/contestaciones/` | GET, POST, PATCH, DELETE | B1 · Contestación de demanda |
 | `/api/contestaciones/{id}/generar-borrador/` | GET | Borrador de la contestación |
+| `/api/contestaciones/{id}/asistente-ia/` | GET / POST | Igual que en demandas |
+| `/api/contestaciones/{id}/documento/?formato=pdf\|docx` | GET | Descarga la contestación en PDF o Word |
 | `/api/citaciones/` | GET, POST, PATCH, DELETE | Citaciones (art. 291) y avisos (art. 292) |
 | `/api/tareas/` | GET, POST, PATCH, DELETE | Tareas (`?estado=`, `?mias=1`, `?expediente=`); `GET, POST /{id}/comprobantes/` y `GET, DELETE /{id}/comprobantes/{id}/` |
 | `/api/demandas/{id}/enviar/`, `aprobar/`, `devolver/` | POST | Flujo de aprobación (igual en `/api/contestaciones/` y `/api/citaciones/`); `devolver` pide `{motivo}` |
@@ -529,6 +533,7 @@ Aplicación: `http://localhost:5173/`
 - **Liquidaciones**: las tasas (interés bancario corriente, usura), el salario mínimo y el auxilio de transporte se digitan según la certificación vigente. Los abonos de un crédito se imputan primero a intereses y luego a capital. La liquidación laboral no incluye sanción moratoria, aportes ni retención.
 - **Alimentos**: la cuota se incrementa cada 1 de enero con el porcentaje digitado; el interés es opcional (tasa digitada); los abonos se restan del total. Verifique los valores con la sentencia o el acuerdo.
 - **Demandas (A1) y artículo 82 CGP**: el formulario recoge los numerales del artículo 82 (juez, partes con identificación y domicilio, apoderado, pretensiones, hechos numerados, pruebas, juramento estimatorio, fundamentos de derecho, cuantía, notificaciones y demás requisitos). La demanda se puede guardar incompleta; el sistema muestra cuántos numerales cumple (x/10) y qué falta. Las personas jurídicas se identifican con NIT, el documento del demandado es opcional y se puede indicar que se desconoce su domicilio (parágrafo 1). Es una ayuda de revisión: el abogado verifica los requisitos especiales de cada clase de proceso.
+- **Asistente de IA (A1 y B1)**: panel «Asistente de análisis (IA)» en el detalle de demandas y contestaciones. Genera resumen, borrador completo, conclusiones, medidas sugeridas y datos por verificar conforme al CGP colombiano; el resultado queda guardado y se reutiliza mientras los datos no cambien. Siempre es una sugerencia que el abogado debe verificar. Variables de entorno: `ANTHROPIC_API_KEY` (sin ella el panel muestra «no configurada»), `ANTHROPIC_MODEL` (por omisión `claude-sonnet-5-5`) e `IA_CUOTA_DIARIA` (consultas nuevas por usuario y día, 20 por omisión). Los datos del caso se envían a la API de Anthropic: tenerlo en cuenta frente a la Ley 1581 de 2012 (habeas data). Los escritos se descargan en PDF o Word desde el editor de borrador.
 - **Demandas (A1)**: una demanda inadmitida tiene 5 días hábiles para subsanarse (art. 90 CGP); el sistema calcula el vencimiento y avisa. El borrador es un punto de partida desde plantilla, que el abogado debe revisar.
 - **Contestación (B1)**: 20 días hábiles desde la notificación por defecto (editable entre 1 y 90); se marca extemporánea si se presenta después del vencimiento.
 - **Citación**: el plazo para comparecer cuenta 5, 10 o 30 días hábiles desde la entrega según el demandado esté en el mismo municipio, en otro o en el exterior; el aviso se considera surtido el día hábil siguiente a su entrega (supuesto: verifique con el despacho).
