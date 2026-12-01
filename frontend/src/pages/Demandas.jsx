@@ -349,7 +349,7 @@ export default function Demandas() {
 
             <Seccion titulo="Datos generales">
               <Campo label="Clase de proceso">
-                <SelectorClaseProceso value={form.clase_proceso} onChange={(v) => setForm({ ...form, clase_proceso: v })} required />
+                <SelectorClaseProceso value={form.clase_proceso} onChange={(v) => setForm({ ...form, clase_proceso: v })} required rama />
               </Campo>
               <div style={dosCol}>
                 <Campo label="Estado">

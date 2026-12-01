@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLASES_PROCESO, DEPARTAMENTOS, ENTIDADES, ESPECIALIDADES, gruposDeClases, todasLasClases } from "./catalogos";
+import { CLASES_PROCESO, DEPARTAMENTOS, ENTIDADES, ESPECIALIDADES, CORPORACIONES_POR_CIUDAD, CIUDADES_RAMA, gruposDeCorporacion, gruposDeClases, todasLasClases } from "./catalogos";
 
 describe("catálogos de la Rama Judicial", () => {
   it("tienen las listas completas del portal", () => {
@@ -48,5 +48,31 @@ describe("todasLasClases", () => {
     const total = Object.values(CLASES_PROCESO).reduce((n, l) => n + l.length, 0);
     expect(todas).toHaveLength(total);
     expect(todas.find((c) => c.value === "Divorcio").grupo).toBe("FAMILIA");
+  });
+});
+
+describe("Entidad/Especialidad de la Rama Judicial", () => {
+  it("no repite opciones y trae las de la página", () => {
+    const bogota = CORPORACIONES_POR_CIUDAD["BOGOTA, D.C."];
+    expect(bogota).toHaveLength(68);
+    expect(new Set(bogota).size).toBe(bogota.length);
+    expect(bogota).toContain("JUZGADOS CIVILES DEL CIRCUITO DE BOGOTA");
+    expect(CIUDADES_RAMA).toHaveLength(56);
+    expect(CIUDADES_RAMA).toContain("BOGOTA, D.C.");
+    expect(CORPORACIONES_POR_CIUDAD["MEDELLIN"].length).toBeGreaterThan(20);
+  });
+
+  it("relaciona cada entidad con sus clases de proceso", () => {
+    expect(gruposDeCorporacion("JUZGADOS CIVILES MUNICIPALES DE EJECUCIÓN DE BOGOTÁ")).toEqual(["CIVIL"]);
+    expect(gruposDeCorporacion("JUZGADOS FAMILIA DEL CIRCUITO DE BOGOTÁ")).toEqual(["FAMILIA"]);
+    expect(gruposDeCorporacion("TRIBUNAL SUPERIOR DE CUNDINAMARCA - SALA CIVIL-FAMILIA")).toEqual(["CIVIL", "FAMILIA"]);
+    expect(gruposDeCorporacion("JUZGADOS PEQUEÑAS CAUSAS Y COMPETENCIAS MÚLTIPLES")).toEqual(["CIVIL"]);
+    expect(gruposDeCorporacion("JUZGADOS ADMINISTRATIVOS DE BOGOTA (ORAL) - INACTIVA - Consultar en CPNU")).toEqual(["ADMINISTRATIVA"]);
+    expect(gruposDeCorporacion("COMISIÓN SECCIONAL DE DISCIPLINA JUDICIAL - BOGOTA")).toEqual([]);
+    expect(gruposDeCorporacion("")).toEqual(Object.keys(CLASES_PROCESO));
+    expect(gruposDeCorporacion("TRIBUNAL SUPERIOR DE MONTERIA -- SALA CIVIL - FAMILIA - LABORAL")).toEqual(["CIVIL", "FAMILIA", "LABORAL"]);
+    expect(gruposDeCorporacion("JUZGADO PROMISCUO MUNICIPAL DE SAN GIL")).toEqual(["CIVIL", "FAMILIA"]);
+    expect(gruposDeCorporacion("JUZGADO 1 CIRCUITO ESPECIALIZADO EN RESTITUCIÓN DE TIERRAS DE CUCUTA (TUTELAS)")).toEqual(["CIVIL RESTITUCIÓN DE TIERRAS"]);
+    expect(gruposDeCorporacion("TRIBUNAL SUPERIOR DE QUIBDO - SALA UNICA")).toEqual(["CIVIL", "FAMILIA", "LABORAL", "PENAL"]);
   });
 });

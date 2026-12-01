@@ -365,7 +365,7 @@ export default function Contestaciones() {
                 </select>
               </Campo>
               <Campo label="Clase de proceso">
-                <SelectorClaseProceso value={form.clase_proceso} onChange={(v) => setForm({ ...form, clase_proceso: v })} required />
+                <SelectorClaseProceso value={form.clase_proceso} onChange={(v) => setForm({ ...form, clase_proceso: v })} required rama />
               </Campo>
               <div style={dosCol}>
                 <Campo label="Fecha de notificación del demandado" ayuda="Con ella se calcula el vencimiento.">

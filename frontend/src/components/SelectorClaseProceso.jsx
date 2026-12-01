@@ -1,18 +1,20 @@
 import { useState } from "react";
 import SelectorBuscable from "./SelectorBuscable";
 import { inputStyle } from "./ui";
-import { ESPECIALIDADES, gruposDeClases, todasLasClases } from "../data/catalogos";
+import { CIUDAD_PREDETERMINADA, CORPORACIONES_POR_CIUDAD, ESPECIALIDADES, gruposDeClases, gruposDeCorporacion, todasLasClases } from "../data/catalogos";
 
 const OTRA = "__otra__";
 
-/** Clase de proceso: filtra por especialidad y elige de la lista; «Otra clase» permite escribirla. */
-export default function SelectorClaseProceso({ value, onChange, required = false }) {
+/** Clase de proceso: filtra por especialidad y elige de la lista; «Otra clase» permite escribirla.
+ *  Con `rama`, la Especialidad se muestra como en la Consulta de Procesos de la Rama Judicial (Elaboración de demanda). */
+export default function SelectorClaseProceso({ value, onChange, required = false, rama = false, ciudad = CIUDAD_PREDETERMINADA }) {
   const todas = todasLasClases();
   const enCatalogo = todas.some((c) => c.value === value);
   const [especialidad, setEspecialidad] = useState("");
   const [otra, setOtra] = useState(Boolean(value) && !enCatalogo);
 
-  const grupos = gruposDeClases(especialidad);
+  const entidades = rama ? (CORPORACIONES_POR_CIUDAD[ciudad] || CORPORACIONES_POR_CIUDAD[CIUDAD_PREDETERMINADA]) : ESPECIALIDADES;
+  const grupos = rama ? gruposDeCorporacion(especialidad) : gruposDeClases(especialidad);
   const lista = todas.filter((c) => grupos.includes(c.grupo));
 
   return (
@@ -20,7 +22,7 @@ export default function SelectorClaseProceso({ value, onChange, required = false
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 14px", marginBottom: "10px" }}>
         <div>
           <label style={{ fontSize: "12px", color: "#6b7f96", display: "block", marginBottom: "4px" }}>Especialidad</label>
-          <SelectorBuscable opciones={ESPECIALIDADES.map((e) => ({ value: e, label: e }))} value={especialidad} onChange={setEspecialidad} />
+          <SelectorBuscable opciones={entidades.map((e) => ({ value: e, label: e }))} value={especialidad} onChange={setEspecialidad} vacio={rama ? "Seleccione la Corporación/Especialidad" : undefined} />
         </div>
         <div>
           <label style={{ fontSize: "12px", color: "#6b7f96", display: "block", marginBottom: "4px" }}>Clase de proceso</label>
