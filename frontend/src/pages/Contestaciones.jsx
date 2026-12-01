@@ -235,6 +235,32 @@ export default function Contestaciones() {
     }
   };
 
+  // Guarda lo escrito sin cerrar el formulario (la IA analiza lo guardado) y devuelve la ruta de la contestación
+  const guardarParaIA = async () => {
+    setFormError("");
+    const dias = Number(form.dias_termino);
+    if (!Number.isInteger(dias) || dias < 1 || dias > 90) {
+      setFormError("El término debe estar entre 1 y 90 días hábiles.");
+      throw new Error("validación");
+    }
+    setGuardando(true);
+    try {
+      const datos = { ...form, dias_termino: dias };
+      NULABLES.forEach((k) => { if (datos[k] === "") { if (editandoId) datos[k] = null; else delete datos[k]; } });
+      datos.pronunciamientos_hechos = datos.pronunciamientos_hechos.filter((h) => h.hecho.trim() || h.razones.trim() || h.respuesta);
+      datos.excepciones_merito = datos.excepciones_merito.filter((x) => x.nombre.trim() || x.fundamento.trim());
+      const r = editandoId ? await api.patch(`/contestaciones/${editandoId}/`, datos) : await api.post("/contestaciones/", datos);
+      setEditandoId(r.data.id);
+      cargar();
+      return `/contestaciones/${r.data.id}`;
+    } catch (err) {
+      setFormError(mensajeError(err, "No se pudo guardar la contestación."));
+      throw err;
+    } finally {
+      setGuardando(false);
+    }
+  };
+
   const eliminar = async (c) => {
     if (!window.confirm("¿Eliminar esta contestación? Esta acción no se puede deshacer.")) return;
     try {
@@ -533,6 +559,10 @@ export default function Contestaciones() {
               </Campo>
               <Campo label="Otros anexos"><textarea rows={2} value={form.anexos_otros} onChange={set("anexos_otros")} style={inputStyle} /></Campo>
             </Seccion>
+
+            {permiso.editar && (
+              <AsistenteIA key="ia-formulario" ruta={editandoId ? `/contestaciones/${editandoId}` : null} puedeEditar asegurarGuardado={guardarParaIA} nota="Lo encuentras en «Ver» → Borrador del escrito." />
+            )}
 
             <Campo label="Observaciones internas"><textarea rows={2} value={form.observaciones} onChange={set("observaciones")} style={inputStyle} /></Campo>
             <div style={{ display: "flex", gap: "10px", marginTop: "20px" }}>

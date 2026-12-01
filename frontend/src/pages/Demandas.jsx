@@ -226,6 +226,33 @@ export default function Demandas() {
     }
   };
 
+  // Guarda lo escrito sin cerrar el formulario (la IA analiza lo guardado) y devuelve la ruta de la demanda
+  const guardarParaIA = async () => {
+    setFormError("");
+    setGuardando(true);
+    try {
+      const base = { ...form, cuantia: form.cuantia === "" ? "0" : form.cuantia };
+      const nulables = ["cliente", "expediente", "juzgado", "fecha_radicacion", "fecha_inadmision", "fecha_admision", "abogado_responsable"];
+      let datos;
+      if (editandoId) {
+        datos = { ...base };
+        nulables.forEach((k) => { if (datos[k] === "") datos[k] = null; });
+      } else {
+        datos = limpiar(base);
+      }
+      datos.hechos = (datos.hechos || []).filter((h) => h.trim());
+      const r = editandoId ? await api.patch(`/demandas/${editandoId}/`, datos) : await api.post("/demandas/", datos);
+      setEditandoId(r.data.id);
+      cargar();
+      return `/demandas/${r.data.id}`;
+    } catch (err) {
+      setFormError(mensajeError(err, "No se pudo guardar la demanda."));
+      throw err;
+    } finally {
+      setGuardando(false);
+    }
+  };
+
   const eliminar = async (d) => {
     if (!window.confirm("¿Eliminar esta demanda? Esta acción no se puede deshacer.")) return;
     try {
@@ -513,6 +540,10 @@ export default function Demandas() {
             <p style={{ fontSize: "12px", color: "#6b7f96" }}>
               Parágrafo 2: la demanda presentada como mensaje de datos no requiere firma digital; basta que el suscriptor se identifique con su nombre y documento.
             </p>
+
+            {permiso.editar && (
+              <AsistenteIA key="ia-formulario" ruta={editandoId ? `/demandas/${editandoId}` : null} puedeEditar asegurarGuardado={guardarParaIA} nota="Lo encuentras en «Ver» → Borrador del escrito." />
+            )}
 
             <Campo label="Observaciones internas"><textarea rows={2} value={form.observaciones} onChange={set("observaciones")} style={inputStyle} /></Campo>
             <div style={{ display: "flex", gap: "10px", marginTop: "20px" }}>

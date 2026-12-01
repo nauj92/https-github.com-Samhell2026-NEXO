@@ -41,4 +41,15 @@ describe("AsistenteIA", () => {
     expect(screen.queryByText("Aplicar borrador")).toBeNull();
     expect(screen.queryByText("Regenerar borrador")).toBeNull();
   });
+
+  it("dentro del formulario guarda primero y luego analiza", async () => {
+    get.mockResolvedValue({ data: guardado });
+    post.mockResolvedValue({ data: { ...guardado, desde_cache: false } });
+    const asegurarGuardado = vi.fn().mockResolvedValue("/demandas/7");
+    render(<AsistenteIA ruta={null} puedeEditar asegurarGuardado={asegurarGuardado} />);
+    fireEvent.click(screen.getByText("Generar análisis"));
+    expect(await screen.findByText("Resumen del caso")).toBeTruthy();
+    expect(asegurarGuardado).toHaveBeenCalled();
+    expect(post).toHaveBeenCalledWith("/demandas/7/asistente-ia/", { regenerar: false });
+  });
 });

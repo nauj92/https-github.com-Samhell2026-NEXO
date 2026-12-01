@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import api from "../api";
 import { mensajeError } from "../utils/errores";
 import { botonSecundario, mensajeErrorEstilo } from "./ui";
@@ -14,8 +14,11 @@ const Lista = ({ titulo, items, color }) =>
   ) : null;
 
 // Panel «Asistente de análisis (IA)» de demandas y contestaciones.
-// `ruta`: p. ej. "/demandas/12". `puedeEditar`: puede generar y aplicar. `onAplicado(texto)`: el borrador ya se guardó.
-export default function AsistenteIA({ ruta, puedeEditar, onAplicado }) {
+// `ruta`: p. ej. "/demandas/12" (null si aún no se ha guardado, dentro del formulario).
+// `puedeEditar`: puede generar y aplicar. `onAplicado(texto)`: el borrador ya se guardó.
+// `asegurarGuardado`: en el formulario, guarda lo escrito y devuelve la ruta; la IA analiza lo guardado.
+export default function AsistenteIA({ ruta, puedeEditar, onAplicado, asegurarGuardado, nota }) {
+  const generando = useRef(false);
   const [datos, setDatos] = useState(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
@@ -23,7 +26,7 @@ export default function AsistenteIA({ ruta, puedeEditar, onAplicado }) {
 
   useEffect(() => {
     let vivo = true;
-    api.get(`${ruta}/asistente-ia/`).then((r) => vivo && setDatos(r.data)).catch(() => {});
+    if (ruta) api.get(`${ruta}/asistente-ia/`).then((r) => vivo && !generando.current && setDatos(r.data)).catch(() => {});
     return () => { vivo = false; };
   }, [ruta]);
 
@@ -31,12 +34,15 @@ export default function AsistenteIA({ ruta, puedeEditar, onAplicado }) {
     setError("");
     setAplicado(false);
     setCargando(true);
+    generando.current = true;
     try {
-      const r = await api.post(`${ruta}/asistente-ia/`, { regenerar });
+      const destino = asegurarGuardado ? await asegurarGuardado() : ruta;
+      const r = await api.post(`${destino}/asistente-ia/`, { regenerar });
       setDatos(r.data);
     } catch (err) {
       setError(mensajeError(err, "No se pudo generar el análisis."));
     } finally {
+      generando.current = false;
       setCargando(false);
     }
   };
@@ -82,11 +88,12 @@ export default function AsistenteIA({ ruta, puedeEditar, onAplicado }) {
           <Lista titulo="Conclusiones sugeridas" items={a.conclusiones} />
           <Lista titulo="Medidas sugeridas" items={a.medidas} />
           <Lista titulo="Datos por verificar" items={a.advertencias} color="#8a5a00" />
-          {puedeEditar && a.borrador && (
+          {puedeEditar && ruta && a.borrador && (
             <button type="button" onClick={aplicar} disabled={aplicado} style={{ ...botonSecundario, marginTop: "12px", background: aplicado ? "#e3f4ea" : "#0a1a2b", color: aplicado ? "#1d6b3a" : "white" }}>
               {aplicado ? "✅ Borrador aplicado" : "Aplicar borrador"}
             </button>
           )}
+          {aplicado && nota && <p style={{ fontSize: "12px", color: "#1d6b3a", margin: "6px 0 0" }}>{nota}</p>}
         </div>
       )}
       {typeof datos?.cuota_restante === "number" && puedeEditar && (
