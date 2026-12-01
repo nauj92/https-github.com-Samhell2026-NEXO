@@ -49,6 +49,8 @@ El sistema separa dos capas independientes, comunicadas mediante una API REST:
 | **django-simple-history** | Auditoría de cambios sobre expedientes |
 | **django-cors-headers** | Control de CORS entre frontend y backend |
 | **psycopg2-binary** | Conector de PostgreSQL para Python |
+| **python-docx** y **reportlab** | Exportación de demandas y contestaciones a Word (.docx) y PDF |
+| **API de Anthropic (Claude)** | Asistente de IA de demandas y contestaciones (opcional, con `ANTHROPIC_API_KEY`) |
 | **PostgreSQL 17** | Motor de base de datos relacional |
 
 ### Frontend
@@ -124,12 +126,16 @@ erp-operador-judicial/
 ├── notificaciones/ # Notificaciones internas
 ├── liquidaciones/ # Liquidaciones guardadas y API de cálculo
 ├── vigilancia/ # Vigilancia judicial y actuaciones
-├── demandas/ # Gestión de demandas
+├── demandas/ # Demandas, contestaciones y citaciones; flujo de aprobación; asistente de IA y exportación a PDF/Word
+├── tareas/ # Tareas del despacho, comprobantes y flujo del dependiente
+├── portal/ # Portal del cliente (mensajes y consulta de lo compartido)
 ├── core/ # Permisos por rol, cálculo de plazos (días hábiles), comando cargar_demo
 ├── frontend/ # Aplicación React (interfaz de usuario)
 │ ├── src/
 │ │ ├── pages/ # Liquidacion, Vigilancia, Demandas (A1), Contestaciones (B1), Citaciones, Abogados, Audiencias, Notificaciones, Expedientes, Login, etc.
-│ │ ├── components/ # Sidebar, Layout
+│ │ ├── components/ # Sidebar, Layout, Borrador, AsistenteIA, SelectorClaseProceso, SelectorDespacho
+│ │ ├── data/ # catalogos.js: ciudades y Entidad/Especialidad de la Rama Judicial, clases de proceso
+│ │ ├── utils/ # permisos, formato, cuantía (mínima, menor y mayor), descargas
 │ │ └── api.js # Cliente HTTP con autenticación JWT
 │ └── package.json
 ├── requirements.txt # Dependencias de Python
@@ -164,6 +170,9 @@ Motor: **PostgreSQL 17**.
 - **EnlaceVigilancia** — enlaces anclados a un proceso vigilado (título, dirección http/https y nota).
 - **Demanda** — A1: demanda con los campos de los requisitos del artículo 82 CGP (partes e identificación, apoderado, hechos, pruebas, juramento, fundamentos, notificaciones), estados, fechas de radicación, inadmisión y admisión, y borrador editable.
 - **ContestacionDemanda** — B1: contestación con fecha de notificación, término en días hábiles, excepciones, pruebas y borrador.
+- **Tarea** y **ComprobanteTarea** — tareas asignadas entre personas del despacho (fecha límite, expediente, estado) y los comprobantes o fotos de cargo que sube quien las ejecuta.
+- **Mensaje** (portal) — mensajes entre el cliente y el despacho, por expediente.
+- **UsoIA** — consultas diarias de cada usuario al asistente de IA (cuota por usuario y día).
 - **Citacion** — citación (art. 291 CGP) o aviso (art. 292 CGP) con mensajería, guía y fechas de envío, entrega y notificación.
 
 ### Diagrama de Entidad-Relación
@@ -534,6 +543,9 @@ Aplicación: `http://localhost:5173/`
 - **Alimentos**: la cuota se incrementa cada 1 de enero con el porcentaje digitado; el interés es opcional (tasa digitada); los abonos se restan del total. Verifique los valores con la sentencia o el acuerdo.
 - **Demandas (A1) y artículo 82 CGP**: el formulario recoge los numerales del artículo 82 (juez, partes con identificación y domicilio, apoderado, pretensiones, hechos numerados, pruebas, juramento estimatorio, fundamentos de derecho, cuantía, notificaciones y demás requisitos). La demanda se puede guardar incompleta; el sistema muestra cuántos numerales cumple (x/10) y qué falta. Las personas jurídicas se identifican con NIT, el documento del demandado es opcional y se puede indicar que se desconoce su domicilio (parágrafo 1). Es una ayuda de revisión: el abogado verifica los requisitos especiales de cada clase de proceso.
 - **Asistente de IA (A1 y B1)**: panel «Asistente de análisis (IA)» en el detalle de demandas y contestaciones. Genera resumen, borrador completo, conclusiones, medidas sugeridas y datos por verificar conforme al CGP colombiano; el resultado queda guardado y se reutiliza mientras los datos no cambien. Siempre es una sugerencia que el abogado debe verificar. Variables de entorno: `ANTHROPIC_API_KEY` (sin ella el panel muestra «no configurada»), `ANTHROPIC_MODEL` (por omisión `claude-sonnet-5-5`) e `IA_CUOTA_DIARIA` (consultas nuevas por usuario y día, 20 por omisión). Los datos del caso se envían a la API de Anthropic: tenerlo en cuenta frente a la Ley 1581 de 2012 (habeas data). Los escritos se descargan en PDF o Word desde el editor de borrador.
+- **Especialidad de la Rama Judicial (A1 y B1)**: el selector «Especialidad» de la clase de proceso muestra la «Entidad/Especialidad» tal como aparece en la Consulta de Procesos de la Rama Judicial, según el municipio elegido en «Despacho judicial» (56 ciudades, 536 opciones copiadas de la página el 30 de noviembre de 2026). Al elegirla, las clases de proceso se filtran por su materia (civil, familia, laboral, penal, administrativa, restitución de tierras). Si la Rama cambia sus listas, se actualizan en `frontend/src/data/catalogos.js`.
+- **Cuantía (A1)**: según el artículo 25 del CGP, el sistema clasifica la cuantía en mínima (hasta 40 SMLMV), menor (más de 40 y hasta 150 SMLMV) y mayor (más de 150 SMLMV). Con el salario mínimo de 2026 ($1.750.905) los límites son $70.036.200 y $262.635.750. La categoría se muestra al escribir el valor, en la lista y en el detalle. El salario mínimo está en una sola constante (`SMLMV`, en `frontend/src/utils/cuantia.js`); debe actualizarse cuando cambie.
+- **PDF y Word (A1 y B1)**: desde el formulario («Guardar y descargar PDF / Word») y desde el editor de borrador del detalle se descarga el escrito en PDF o Word. El archivo sale del borrador guardado o, si no hay, de la plantilla con los datos registrados.
 - **Demandas (A1)**: una demanda inadmitida tiene 5 días hábiles para subsanarse (art. 90 CGP); el sistema calcula el vencimiento y avisa. El borrador es un punto de partida desde plantilla, que el abogado debe revisar.
 - **Contestación (B1)**: 20 días hábiles desde la notificación por defecto (editable entre 1 y 90); se marca extemporánea si se presenta después del vencimiento.
 - **Citación**: el plazo para comparecer cuenta 5, 10 o 30 días hábiles desde la entrega según el demandado esté en el mismo municipio, en otro o en el exterior; el aviso se considera surtido el día hábil siguiente a su entrega (supuesto: verifique con el despacho).
@@ -607,12 +619,15 @@ La aplicación está desplegada en [Render](https://render.com) (plan gratuito) 
 - Build Command: `./build.sh` (instala dependencias, `collectstatic`, `migrate` y crea el superusuario si no existe)
 - Start Command: `gunicorn config.wsgi:application`
 - Variables de entorno: `DJANGO_SETTINGS_MODULE=config.settings.prod`, `SECRET_KEY`, `DATABASE_URL`, `DEBUG`, `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL`
+- Opcionales del asistente de IA: `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` (por omisión `claude-sonnet-5-5`) e `IA_CUOTA_DIARIA` (20). La clave se crea en console.anthropic.com a nombre de quien asuma el costo del servicio y se guarda solo en las variables de entorno de Render, nunca en el repositorio.
 
 **Frontend (Static Site)**
 - Root Directory: `frontend`
 - Build Command: `npm install && npm run build`
 - Publish Directory: `dist`
 - Variable de entorno: `VITE_API_URL=https://erp-backend-dxe7.onrender.com/api`
+
+> **Importante:** la base de datos gratuita de Render vence el 5 de diciembre de 2026; hay que pasarla a un plan de pago o migrar los datos antes de esa fecha.
 
 ## 🧩 Estado del proyecto
 
@@ -640,6 +655,11 @@ La aplicación está desplegada en [Render](https://render.com) (plan gratuito) 
 - [x] Aprobación del abogado para demandas, contestaciones y citaciones
 - [x] Portal del cliente (procesos, documentos compartidos, mensajes, facturas) y avisos por correo
 - [x] Auditoría para el administrador y panel de tareas/aprobaciones en el Dashboard
+- [x] Asistente de IA en demandas y contestaciones (resumen, borrador, conclusiones y medidas; resultado guardado y cuota diaria), en el formulario y en el detalle
+- [x] Descarga de demandas y contestaciones en PDF y Word, también desde el formulario
+- [x] Especialidad como en la Rama Judicial, según el municipio del despacho (56 ciudades)
+- [x] Cuantía mínima, menor y mayor (art. 25 CGP, salario mínimo 2026)
+- [ ] Clave de la API de IA configurada en Render por quien asuma el costo (pendiente de la persona responsable)
 - [ ] Validación con usuarios del oficio (abogados / secretarios de juzgado): guía y formatos listos en `docs/GUIA_VALIDACION_USUARIOS.md`
 
 ---
