@@ -9,6 +9,7 @@ import NuevoCliente from "../components/NuevoCliente";
 import { aplicarClienteAParte, ordenarPorNombre } from "../utils/clientes";
 import { mensajeError } from "../utils/errores";
 import { fecha, limpiar, pesos } from "../utils/formato";
+import { categoriaCuantia, RANGOS_CUANTIA, SMLMV } from "../utils/cuantia";
 import { descargarEscrito } from "../utils/descargas";
 import AsistenteIA from "../components/AsistenteIA";
 import Borrador from "../components/Borrador";
@@ -316,7 +317,7 @@ export default function Demandas() {
                             <div style={{ color: "#6b7f96", fontSize: "12px" }}>{d.expediente_numero || "Sin expediente"}</div>
                           </td>
                           <td style={tdStyle}>{d.demandante} <span style={{ color: "#6b7f96" }}>vs</span> {d.demandado}</td>
-                          <td style={tdStyle}>{pesos(d.cuantia)}</td>
+                          <td style={tdStyle}>{pesos(d.cuantia)}{d.cuantia_aplica && categoriaCuantia(d.cuantia) && <div style={{ fontSize: "12px", color: "#6b7f96" }}>{categoriaCuantia(d.cuantia).etiqueta}</div>}</td>
                           <td style={tdStyle}><ChipRequisitos req={d.requisitos} /></td>
                           <td style={tdStyle}><Etiqueta texto={est.label} bg={est.bg} color={est.color} /><div style={{ marginTop: "6px" }}><EtiquetaAprobacion item={d} /></div><MotivoDevolucion item={d} /></td>
                           <td style={tdStyle}>{sub ? <span style={{ color: sub.color, fontWeight: 600 }}>{sub.texto}</span> : "—"}</td>
@@ -514,6 +515,12 @@ export default function Demandas() {
               {form.cuantia_aplica && (
                 <Campo label="Cuantía (COP)"><input type="number" min="0" step="1" value={form.cuantia} onChange={set("cuantia")} style={inputStyle} /></Campo>
               )}
+              {form.cuantia_aplica && (
+                <div style={{ fontSize: "12px", color: "#6b7f96", marginBottom: "8px" }}>
+                  {categoriaCuantia(form.cuantia) && <p style={{ margin: "0 0 4px", fontSize: "13px", fontWeight: 700, color: "#1f3b57" }}>Corresponde a {categoriaCuantia(form.cuantia).etiqueta.toLowerCase()}.</p>}
+                  <div>Con el salario mínimo 2026 ({pesos(SMLMV)}): {RANGOS_CUANTIA.map((r) => `${r.etiqueta} (${r.detalle})`).join(" · ")}.</div>
+                </div>
+              )}
             </Seccion>
 
             <Seccion numero="10" titulo="Lugar y direcciones para notificaciones" ayuda="Dirección física y electrónica donde las partes, sus representantes y el apoderado recibirán notificaciones personales.">
@@ -573,7 +580,7 @@ export default function Demandas() {
               <Dato label="Demandado" value={detalle.demandado} />
               <Dato label="Cliente" value={detalle.cliente_nombre} />
               <Dato label="Juzgado" value={detalle.juzgado_nombre} />
-              <Dato label="Cuantía" value={pesos(detalle.cuantia)} />
+              <Dato label="Cuantía" value={detalle.cuantia_aplica && categoriaCuantia(detalle.cuantia) ? `${pesos(detalle.cuantia)} · ${categoriaCuantia(detalle.cuantia).etiqueta}` : pesos(detalle.cuantia)} />
               <Dato label="Expediente" value={detalle.expediente_numero} />
               <Dato label="Radicación" value={fecha(detalle.fecha_radicacion)} />
               <Dato label="Responsable" value={detalle.abogado_nombre} />
